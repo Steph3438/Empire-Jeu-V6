@@ -1,0 +1,1241 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0,user-scalable=no"/>
+  <meta name="theme-color" content="#1a0e05"/>
+  <meta name="apple-mobile-web-app-capable" content="yes"/>
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/>
+  <meta name="apple-mobile-web-app-title" content="L'Empire"/>
+  <link rel="manifest" href="manifest.json"/>
+  <link rel="apple-touch-icon" href="icons/icon-192.png"/>
+  <title>L'Empire</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700&family=Crimson+Text:ital,wght@0,400;0,600;1,400&display=swap');
+    *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+    :root{
+      --bg:#0e0a04;--bg2:#1a1208;--bg3:#241a0c;--card:#1e1508;--card2:#2a1e0e;
+      --border:rgba(180,140,60,0.2);--border2:rgba(180,140,60,0.4);
+      --text:#f5e6c8;--muted:#9a8060;--accent:#c8952a;--accent2:#e8b84b;
+      --gold:#f0c040;--gold2:#ffd700;--success:#4a9e5c;--danger:#c04040;--red2:#e05050;
+      --radius:12px;--radius-sm:8px;
+      --font-title:'Cinzel',serif;--font-body:'Crimson Text',serif;
+    }
+    html,body{height:100%;background:var(--bg);color:var(--text);font-family:var(--font-body);font-size:16px;overflow:hidden}
+    #app{height:100%;display:flex;flex-direction:column;max-width:480px;margin:0 auto;position:relative}
+    .screen{display:none;flex-direction:column;height:100%;overflow-y:auto;
+      padding:env(safe-area-inset-top,16px) 16px env(safe-area-inset-bottom,16px);position:relative;z-index:1}
+    .screen.active{display:flex}
+    h1{font-family:var(--font-title);font-size:28px;font-weight:700;letter-spacing:.05em;color:var(--gold)}
+    h2{font-family:var(--font-title);font-size:18px;font-weight:600;letter-spacing:.03em;color:var(--accent2)}
+    h3{font-family:var(--font-title);font-size:14px;font-weight:600;letter-spacing:.04em;color:var(--accent2)}
+    p{font-size:15px;color:var(--muted);line-height:1.6}
+    input[type="text"]{width:100%;padding:11px 16px;font-size:16px;font-family:var(--font-body);
+      border:1px solid var(--border2);border-radius:var(--radius-sm);background:var(--bg3);color:var(--text);outline:none}
+    input[type="text"]:focus{border-color:var(--accent);box-shadow:0 0 0 2px rgba(200,149,42,.15)}
+    select{width:100%;padding:11px 16px;font-size:16px;font-family:var(--font-body);
+      border:1px solid var(--border2);border-radius:var(--radius-sm);background:var(--bg3);color:var(--text);outline:none;appearance:none}
+    button{cursor:pointer;font-family:var(--font-title);font-size:13px;font-weight:600;letter-spacing:.04em;
+      border-radius:var(--radius-sm);padding:12px 20px;border:1px solid var(--border2);
+      background:var(--card2);color:var(--accent2);transition:all .15s;width:100%}
+    button:hover{border-color:var(--accent);color:var(--gold)}
+    button:active{opacity:.8;transform:scale(.98)}
+    button.primary{background:linear-gradient(135deg,#8b5e1a,#c8952a);border-color:var(--accent2);color:#fff;box-shadow:0 2px 12px rgba(200,149,42,.25)}
+    button.primary:hover{background:linear-gradient(135deg,#a06e20,#e0a830)}
+    button.ghost{background:transparent;border-color:var(--border);color:var(--muted)}
+    button.warn-btn{background:transparent;border-color:rgba(192,64,64,.5);color:var(--red2)}
+    button:disabled{opacity:.35;pointer-events:none}
+    .btn-sm{padding:6px 14px;font-size:12px;width:auto}
+    .card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:16px;box-shadow:inset 0 1px 0 rgba(180,140,60,.08)}
+    .card-parchment{background:linear-gradient(135deg,#1e1508,#251c0a);border-color:var(--border2)}
+    .mb1{margin-bottom:8px}.mb2{margin-bottom:16px}.mb3{margin-bottom:24px}
+    .mt1{margin-top:8px}.mt2{margin-top:16px}.mt3{margin-top:24px}
+    .row{display:flex;align-items:center;gap:8px}
+    .row-between{display:flex;align-items:center;justify-content:space-between;gap:8px}
+    .tag{display:inline-block;font-family:var(--font-title);font-size:11px;font-weight:600;padding:3px 10px;border-radius:20px;letter-spacing:.04em}
+    .tag-gold{background:rgba(240,192,64,.15);color:var(--gold);border:1px solid rgba(240,192,64,.3)}
+    .tag-accent{background:rgba(200,149,42,.15);color:var(--accent2);border:1px solid rgba(200,149,42,.25)}
+    .tag-gray{background:rgba(255,255,255,.05);color:var(--muted);border:1px solid var(--border)}
+    .flex1{flex:1}.spacer{flex:1}
+
+    /* ── Hero ── */
+    .hero{text-align:center;padding:24px 0 16px}
+    .hero-crest{font-size:52px;margin-bottom:8px;filter:drop-shadow(0 0 20px rgba(240,192,64,.4))}
+    .hero h1{font-size:30px;text-shadow:0 0 30px rgba(240,192,64,.3)}
+    .hero-sub{font-family:var(--font-body);font-style:italic;color:var(--muted);margin-top:4px;font-size:14px}
+
+    /* ── Player items ── */
+    .player-item{display:flex;align-items:center;gap:10px;padding:8px 12px;
+      background:var(--bg3);border:1px solid var(--border);border-radius:var(--radius-sm);margin-bottom:8px}
+    .player-item .name{font-size:15px;flex:1;color:var(--text)}
+    .del-btn{background:none;border:none;color:var(--danger);font-size:16px;width:auto;padding:4px 8px;cursor:pointer;opacity:.7}
+
+    /* ── Avatar sizes ── */
+    .av-xs{width:28px;height:28px;flex-shrink:0;border-radius:50%;overflow:hidden}
+    .av-sm{width:40px;height:40px;flex-shrink:0;border-radius:50%;overflow:hidden}
+    .av-md{width:54px;height:54px;flex-shrink:0;border-radius:50%;overflow:hidden}
+    .av-lg{width:72px;height:72px;border-radius:50%;overflow:hidden}
+    .av-xl{width:96px;height:96px;border-radius:50%;overflow:hidden}
+    .av-xxl{width:120px;height:120px;border-radius:50%;overflow:hidden;margin:0 auto}
+    .av-xs svg,.av-sm svg,.av-md svg,.av-lg svg,.av-xl svg,.av-xxl svg{width:100%;height:100%}
+
+    /* ── Avatar picker grid ── */
+    .avatar-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin:12px 0}
+    .avatar-pick{border-radius:50%;cursor:pointer;transition:all .2s;border:3px solid transparent;
+      width:56px;height:56px;overflow:hidden;margin:0 auto}
+    .avatar-pick:hover{border-color:var(--accent);transform:scale(1.08)}
+    .avatar-pick.selected{border-color:var(--gold);box-shadow:0 0 0 3px rgba(240,192,64,.3),0 0 12px rgba(240,192,64,.4)}
+    .avatar-pick svg{width:100%;height:100%;display:block}
+
+    /* ── Pass bar ── */
+    .pass-bar{background:rgba(200,149,42,.1);border:1px solid rgba(200,149,42,.3);
+      border-radius:var(--radius-sm);padding:10px 16px;text-align:center;
+      font-family:var(--font-title);font-size:12px;letter-spacing:.04em;color:var(--accent2);margin-bottom:12px}
+
+    /* ── Word reveal ── */
+    .word-reveal-area{position:relative}
+    .word-big{font-family:var(--font-title);font-size:26px;font-weight:700;text-align:center;
+      padding:24px 16px;letter-spacing:.02em;color:var(--gold)}
+    .blurred{filter:blur(10px);user-select:none}
+    .overlay-center{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:10px}
+    .correct-link{font-size:14px;font-family:var(--font-body);font-style:italic;color:var(--accent2);
+      text-align:center;cursor:pointer;text-decoration:underline;margin-top:8px;display:block}
+
+    /* ── Announce ── */
+    .announce-word{display:inline-block;background:rgba(200,149,42,.12);color:var(--accent2);
+      border:1px solid rgba(200,149,42,.25);border-radius:20px;padding:6px 14px;
+      font-family:var(--font-title);font-size:13px;margin:4px;letter-spacing:.03em}
+
+    /* ── Section label ── */
+    .section-label{font-family:var(--font-title);font-size:10px;font-weight:700;
+      text-transform:uppercase;letter-spacing:.1em;color:var(--muted);margin-bottom:10px}
+
+    /* ── Turn header ── */
+    .turn-header{background:linear-gradient(135deg,rgba(200,149,42,.12),rgba(140,100,30,.08));
+      border:1px solid rgba(200,149,42,.3);border-radius:var(--radius);padding:16px;margin-bottom:16px}
+
+    /* ── Timer ── */
+    .timer-wrap{position:relative;display:flex;align-items:center;justify-content:center;margin-bottom:6px}
+    .timer-ring circle{transition:stroke-dashoffset .9s linear;stroke-linecap:round}
+    .timer-ring svg{transform:rotate(-90deg)}
+    .timer-num{position:absolute;font-family:var(--font-title);font-size:20px;font-weight:700;color:var(--gold)}
+    .timer-warn{color:var(--red2)!important}
+
+    /* ── Empire blocks ── */
+    .empire-block{border-left:3px solid var(--accent);padding-left:12px;margin-bottom:14px}
+    .member-chip{display:inline-flex;align-items:center;gap:5px;padding:3px 10px 3px 4px;
+      background:var(--bg3);border:1px solid var(--border);border-radius:20px;font-size:13px;margin:3px}
+
+    /* ── Result box ── */
+    .result-box{border-radius:var(--radius-sm);padding:14px 16px;font-size:15px;font-weight:600;
+      text-align:center;display:none;font-family:var(--font-title);letter-spacing:.03em}
+    .result-true{background:rgba(74,158,92,.15);color:#6dbf80;border:1px solid rgba(74,158,92,.3)}
+    .result-false{background:rgba(192,64,64,.15);color:var(--red2);border:1px solid rgba(192,64,64,.3)}
+
+    /* ── Scores ── */
+    .score-row{display:flex;align-items:center;gap:10px;padding:9px 12px;
+      border-radius:var(--radius-sm);margin-bottom:6px;background:var(--bg3);border:1px solid var(--border)}
+    .score-row.top{background:rgba(240,192,64,.07);border-color:rgba(240,192,64,.3)}
+    .score-name{font-size:15px;flex:1}
+    .score-pts{font-family:var(--font-title);font-size:15px;font-weight:700;color:var(--accent2)}
+    .score-row.top .score-pts{color:var(--gold)}
+
+    /* ── Recap ── */
+    .recap-row{display:flex;justify-content:space-between;align-items:center;
+      padding:9px 0;border-bottom:1px solid var(--border);font-size:15px}
+    .recap-row:last-child{border-bottom:none}
+
+    /* ── Gameover ── */
+    .gameover-hero{text-align:center;padding:16px 0 20px}
+
+    /* ── Transition ── */
+    #s-transition{background:radial-gradient(ellipse at center,#1e1508 0%,#0e0a04 100%)}
+    .transition-content{flex:1;display:flex;flex-direction:column;align-items:center;
+      justify-content:center;text-align:center;gap:10px;padding:24px}
+    .transition-name{font-family:var(--font-title);font-size:26px;font-weight:700;color:var(--gold);
+      text-shadow:0 0 20px rgba(240,192,64,.4)}
+    .countdown-bar{width:100%;height:3px;background:var(--border);border-radius:4px;overflow:hidden;margin-top:10px}
+    .countdown-bar-inner{height:100%;background:linear-gradient(90deg,var(--accent),var(--gold));border-radius:4px;transition:width .05s linear}
+    .ornament{color:var(--accent);font-size:18px;letter-spacing:6px;opacity:.6}
+
+    /* ── Parchment rules ── */
+    .parchment-scroll{background:linear-gradient(180deg,#2a1e0a 0%,#1e1508 40%,#1e1508 60%,#2a1e0a 100%);
+      border:2px solid var(--border2);border-radius:var(--radius);padding:20px 18px;position:relative;
+      box-shadow:inset 0 0 30px rgba(0,0,0,.3),0 4px 20px rgba(0,0,0,.4)}
+    .parchment-scroll::before,.parchment-scroll::after{content:'';position:absolute;left:10px;right:10px;height:6px;
+      background:linear-gradient(90deg,transparent,rgba(200,149,42,.4),transparent);border-radius:3px}
+    .parchment-scroll::before{top:8px}
+    .parchment-scroll::after{bottom:8px}
+    .rules-title{font-family:var(--font-title);font-size:15px;color:var(--gold);text-align:center;
+      letter-spacing:.08em;margin-bottom:14px}
+    .rule-item{display:flex;gap:10px;margin-bottom:10px;align-items:flex-start}
+    .rule-num{font-family:var(--font-title);font-size:12px;color:var(--accent2);min-width:20px;
+      margin-top:2px;font-weight:700}
+    .rule-text{font-family:var(--font-body);font-size:13px;color:var(--text);line-height:1.55;opacity:.9}
+    .rule-text strong{color:var(--accent2)}
+    .rules-divider{text-align:center;color:var(--accent);margin:10px 0;font-size:14px;letter-spacing:4px;opacity:.5}
+
+    /* ── Animations ── */
+    @keyframes popIn{from{transform:scale(.5);opacity:0}to{transform:scale(1);opacity:1}}
+    @keyframes shake{0%,100%{transform:translateX(0)}20%{transform:translateX(-8px)}40%{transform:translateX(8px)}60%{transform:translateX(-6px)}80%{transform:translateX(6px)}}
+    @keyframes slideUp{from{transform:translateY(20px);opacity:0}to{transform:translateY(0);opacity:1}}
+    @keyframes glow{0%,100%{text-shadow:0 0 20px rgba(240,192,64,.3)}50%{text-shadow:0 0 40px rgba(240,192,64,.7)}}
+    .pop-in{animation:popIn .35s cubic-bezier(.34,1.56,.64,1) forwards}
+    .slide-up{animation:slideUp .3s ease forwards}
+    .do-shake{animation:shake .4s ease}
+    .do-glow{animation:glow 1.5s ease infinite}
+    #flash{position:fixed;inset:0;pointer-events:none;z-index:999;opacity:0;transition:opacity .15s}
+  </style>
+</head>
+<body>
+<div id="app">
+<div id="flash"></div>
+
+<!-- S1: Setup / Home -->
+<div id="s-setup" class="screen active">
+  <div class="hero">
+    <div class="hero-crest">⚜️</div>
+    <h1>L'Empire</h1>
+    <p class="hero-sub">Que le jeu commence, noble habitant</p>
+  </div>
+
+  <div class="card card-parchment mb2">
+    <div class="row-between mb2">
+      <h3>Habitants du royaume</h3>
+      <span class="tag tag-gray" id="count-badge">0</span>
+    </div>
+    <div class="row mb2">
+      <input type="text" id="player-input" placeholder="Nom du joueur…" maxlength="20" class="flex1"/>
+      <button class="primary btn-sm" onclick="addPlayer()" style="width:auto">+ Ajouter</button>
+    </div>
+    <div id="player-list"></div>
+  </div>
+
+  <!-- Parchment rules -->
+  <div class="parchment-scroll mb2" id="rules-block">
+    <div class="rules-title">📜 Règles du Royaume</div>
+    <div class="rule-item"><span class="rule-num">I</span><span class="rule-text">Chaque joueur choisit <strong>un mot secret</strong> et un avatar. Personne ne voit le choix des autres.</span></div>
+    <div class="rule-item"><span class="rule-num">II</span><span class="rule-text">Le Maître du Jeu (l'application) ajoute un <strong>mot supplémentaire</strong> pour brouiller les pistes.</span></div>
+    <div class="rule-item"><span class="rule-num">III</span><span class="rule-text">Tous les mots sont <strong>lus à voix haute</strong>, dans l'ordre puis à l'envers. Mémorisez bien !</span></div>
+    <div class="rules-divider">✦ ✦ ✦</div>
+    <div class="rule-item"><span class="rule-num">IV</span><span class="rule-text">À votre tour, proposez un <strong>mot + un joueur</strong>. Si VRAI : ce joueur rejoint votre Empire. Si FAUX : la main lui passe.</span></div>
+    <div class="rule-item"><span class="rule-num">V</span><span class="rule-text">Démasquer un <strong>Empereur</strong> vous rapporte tout son Empire. Vous devenez le nouvel Empereur !</span></div>
+    <div class="rule-item"><span class="rule-num">VI</span><span class="rule-text"><strong>Gagne</strong> celui qui parvient à démasquer le dernier joueur sans être lui-même découvert.</span></div>
+    <div class="rules-divider">⚔️</div>
+    <div class="rule-item"><span class="rule-num" style="color:var(--gold)">⏱</span><span class="rule-text">Vous avez <strong>20 secondes</strong> par tour. Le sablier ne s'arrête pas !</span></div>
+  </div>
+
+  <div id="scores-section" style="display:none" class="card mb2">
+    <div class="row-between mb2">
+      <h3>⚔️ Tableau de gloire</h3>
+      <button class="warn-btn btn-sm" onclick="clearScores()">Effacer</button>
+    </div>
+    <div id="scores-list"></div>
+  </div>
+
+  <div class="spacer"></div>
+  <button class="primary mb1" id="start-btn" onclick="startWordCollection()" disabled>⚔️ Commencer la partie</button>
+  <button class="ghost" id="replay-btn" onclick="replayGame()" style="display:none">↩ Rejouer avec les mêmes joueurs</button>
+</div>
+
+<!-- S2: Transition -->
+<div id="s-transition" class="screen">
+  <div class="transition-content">
+    <div class="ornament">✦ ✦ ✦</div>
+    <div id="tr-avatar-wrap" class="av-xxl" style="margin:0 auto 8px"></div>
+    <div class="transition-name" id="tr-name"></div>
+    <p style="font-size:13px;font-style:italic;color:var(--muted)">À toi de choisir ton mot secret</p>
+    <p style="font-size:12px;font-style:italic;margin-top:2px">Les autres habitants détournent le regard 🙈</p>
+    <div class="countdown-bar"><div class="countdown-bar-inner" id="tr-bar" style="width:100%"></div></div>
+  </div>
+  <button class="primary" style="margin:0 16px 24px" onclick="endTransition()">Je suis prêt · Afficher mon écran →</button>
+</div>
+
+<!-- S3: Word input (with avatar picker) -->
+<div id="s-words" class="screen">
+  <div id="pass-bar" class="pass-bar"></div>
+  <div class="row-between mb1">
+    <h2 id="word-player-name"></h2>
+    <span class="tag tag-gray" id="word-progress"></span>
+  </div>
+
+  <!-- Avatar picker (shown before word entry) -->
+  <div id="avatar-picker-section" class="card card-parchment mb2">
+    <div class="section-label mb1">Choisis ton avatar</div>
+    <div class="avatar-grid" id="avatar-grid"></div>
+    <button class="primary btn-sm" id="confirm-avatar-btn" onclick="confirmAvatar()" disabled style="width:100%;margin-top:4px">Confirmer cet avatar →</button>
+  </div>
+
+  <!-- Word entry (hidden until avatar confirmed) -->
+  <div id="word-section" style="display:none">
+    <div class="row mb2" style="align-items:center;gap:12px">
+      <div class="av-md" id="chosen-avatar-preview"></div>
+      <p style="font-style:italic;font-size:13px">Ton avatar est choisi.<br>Saisis maintenant ton mot secret.</p>
+    </div>
+    <div class="word-reveal-area card card-parchment mb2">
+      <div class="word-big blurred" id="word-display">—</div>
+      <div class="overlay-center" id="reveal-overlay">
+        <button class="primary btn-sm" onclick="revealInput()" style="width:auto">👁 Révéler le parchemin</button>
+      </div>
+    </div>
+    <div id="word-input-area" style="display:none">
+      <input type="text" id="word-input" placeholder="Ton mot secret…" maxlength="30" autocomplete="off" class="mb2"/>
+      <button class="primary" onclick="validateWord()">Graver dans le parchemin ✓</button>
+      <span class="correct-link" id="correct-link" style="display:none" onclick="correctWord()">✏️ Corriger mon mot</span>
+    </div>
+  </div>
+</div>
+
+<!-- S4: Announce -->
+<div id="s-announce" class="screen">
+  <h2 class="mb1">📜 Le Crieur Royal</h2>
+  <p class="mb3" style="font-style:italic">Lire les mots à voix haute dans l'ordre, puis dans l'ordre inverse.</p>
+  <div class="card card-parchment mb2">
+    <div class="section-label">Ordre normal →</div>
+    <div id="announce-fwd"></div>
+  </div>
+  <div class="card card-parchment mb3">
+    <div class="section-label">← Ordre inverse</div>
+    <div id="announce-bwd"></div>
+  </div>
+  <div class="spacer"></div>
+  <button class="primary" onclick="startGame()">⚔️ Que la joute commence !</button>
+</div>
+
+<!-- S5: Game -->
+<div id="s-game" class="screen">
+  <div class="turn-header mb2">
+    <div class="row-between mb2">
+      <div class="row" style="gap:10px">
+        <div class="av-md" id="cur-avatar-wrap"></div>
+        <div>
+          <div style="font-family:var(--font-title);font-size:10px;letter-spacing:.08em;color:var(--muted);margin-bottom:2px">TOUR DE</div>
+          <div id="current-player-name" style="font-family:var(--font-title);font-size:17px;color:var(--gold)"></div>
+        </div>
+      </div>
+      <span class="tag tag-gold">Ton tour</span>
+    </div>
+    <div class="timer-wrap">
+      <div class="timer-ring">
+        <svg width="64" height="64" viewBox="0 0 64 64">
+          <circle cx="32" cy="32" r="26" fill="none" stroke="rgba(180,140,60,.15)" stroke-width="5"/>
+          <circle id="timer-circle" cx="32" cy="32" r="26" fill="none" stroke="var(--accent2)" stroke-width="5"
+            stroke-dasharray="163.4" stroke-dashoffset="0"/>
+        </svg>
+      </div>
+      <span class="timer-num" id="timer-num">20</span>
+    </div>
+    <p style="text-align:center;font-size:13px;font-style:italic">Désigne un habitant et son mot</p>
+  </div>
+  <div class="card mb2">
+    <label style="font-family:var(--font-title);font-size:11px;letter-spacing:.06em;color:var(--muted);display:block;margin-bottom:6px">Mot proposé</label>
+    <select id="word-select" class="mb2"></select>
+    <label style="font-family:var(--font-title);font-size:11px;letter-spacing:.06em;color:var(--muted);display:block;margin-bottom:6px">Habitant désigné</label>
+    <select id="player-select" class="mb2"></select>
+    <button class="primary" id="submit-btn" onclick="makeProposal()">⚔️ Soumettre la proposition</button>
+    <div class="result-box mt2" id="proposal-result"></div>
+  </div>
+  <div class="card mb2">
+    <div class="section-label mb1">État des empires</div>
+    <div id="empires-view"></div>
+  </div>
+</div>
+
+<!-- S6: Game Over -->
+<div id="s-gameover" class="screen">
+  <div class="gameover-hero">
+    <div id="gameover-avatar" class="av-xxl" style="margin:0 auto 16px"></div>
+    <h1 class="mb1 do-glow" id="gameover-title">Fin de partie !</h1>
+    <div id="winner-announce" class="mb2"></div>
+  </div>
+  <div class="card card-parchment mb2">
+    <div class="section-label mb2">📜 Les mots du parchemin</div>
+    <div id="final-recap"></div>
+  </div>
+  <div class="card mb3">
+    <div class="section-label mb2">⚔️ Tableau de gloire</div>
+    <div id="gameover-scores"></div>
+  </div>
+  <button class="primary mb1" onclick="replayGame()">↩ Rejouer avec les mêmes joueurs</button>
+  <button class="ghost" onclick="resetAll()">⚜️ Nouveau royaume</button>
+</div>
+
+</div>
+<script>
+// ═══════════════════════════════════════════════════
+// AVATARS — 10 personnages médiévaux illustrés style jeu
+// ═══════════════════════════════════════════════════
+const AVATARS = [
+  // 0 — Guerrière aux cheveux auburn, épauldrons bleus
+  {label:'Guerrière', svg:`<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <radialGradient id="bg0" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="#1a2a4a"/><stop offset="100%" stop-color="#0a0e1a"/></radialGradient>
+      <radialGradient id="skin0" cx="50%" cy="40%" r="55%"><stop offset="0%" stop-color="#e8b07a"/><stop offset="100%" stop-color="#c8904a"/></radialGradient>
+    </defs>
+    <ellipse cx="50" cy="50" rx="50" ry="50" fill="url(#bg0)"/>
+    <ellipse cx="50" cy="50" rx="48" ry="48" fill="none" stroke="#2a4a7a" stroke-width="2"/>
+    <!-- Corps/armure -->
+    <path d="M20 95 Q20 72 30 68 Q50 62 70 68 Q80 72 80 95Z" fill="#2a4a7a"/>
+    <path d="M35 68 Q50 64 65 68 L65 80 Q50 76 35 80Z" fill="#1a3a6a"/>
+    <!-- Épaulettes -->
+    <ellipse cx="28" cy="68" rx="10" ry="7" fill="#3a5a8a" transform="rotate(-15,28,68)"/>
+    <ellipse cx="72" cy="68" rx="10" ry="7" fill="#3a5a8a" transform="rotate(15,72,68)"/>
+    <path d="M20 65 Q28 60 36 65" stroke="#c8a030" stroke-width="1.5" fill="none"/>
+    <path d="M64 65 Q72 60 80 65" stroke="#c8a030" stroke-width="1.5" fill="none"/>
+    <!-- Cou -->
+    <rect x="43" y="55" width="14" height="10" rx="3" fill="url(#skin0)"/>
+    <!-- Tête -->
+    <ellipse cx="50" cy="42" rx="18" ry="20" fill="url(#skin0)"/>
+    <!-- Cheveux auburn -->
+    <path d="M32 38 Q33 18 50 16 Q67 18 68 38 Q65 25 50 23 Q35 25 32 38Z" fill="#8b3a10"/>
+    <path d="M32 38 Q28 46 30 54 Q32 48 35 45Z" fill="#8b3a10"/>
+    <path d="M68 38 Q72 46 70 54 Q68 48 65 45Z" fill="#8b3a10"/>
+    <!-- Bandeau bleu -->
+    <path d="M32 36 Q50 30 68 36 L68 40 Q50 34 32 40Z" fill="#1a6aaa" opacity="0.8"/>
+    <!-- Yeux -->
+    <ellipse cx="42" cy="42" rx="4" ry="4.5" fill="#fff"/>
+    <ellipse cx="58" cy="42" rx="4" ry="4.5" fill="#fff"/>
+    <circle cx="43" cy="43" r="2.5" fill="#3a1a08"/>
+    <circle cx="59" cy="43" r="2.5" fill="#3a1a08"/>
+    <circle cx="43.8" cy="42.2" r="1" fill="#fff"/>
+    <circle cx="59.8" cy="42.2" r="1" fill="#fff"/>
+    <!-- Sourcils -->
+    <path d="M38 38 Q42 36 46 38" stroke="#6a2a08" stroke-width="1.5" fill="none" stroke-linecap="round"/>
+    <path d="M54 38 Q58 36 62 38" stroke="#6a2a08" stroke-width="1.5" fill="none" stroke-linecap="round"/>
+    <!-- Nez -->
+    <path d="M48 46 Q50 50 52 46" stroke="#c07040" stroke-width="1.2" fill="none"/>
+    <!-- Bouche -->
+    <path d="M44 54 Q50 59 56 54" stroke="#b05040" stroke-width="2" fill="none" stroke-linecap="round"/>
+  </svg>`},
+
+  // 1 — Roi / Seigneur couronné, cheveux bruns, manteau rouge
+  {label:'Seigneur', svg:`<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <radialGradient id="bg1" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="#2a1010"/><stop offset="100%" stop-color="#100808"/></radialGradient>
+      <radialGradient id="skin1" cx="50%" cy="40%" r="55%"><stop offset="0%" stop-color="#e0b070"/><stop offset="100%" stop-color="#c09050"/></radialGradient>
+    </defs>
+    <ellipse cx="50" cy="50" rx="50" ry="50" fill="url(#bg1)"/>
+    <ellipse cx="50" cy="50" rx="48" ry="48" fill="none" stroke="#7a2020" stroke-width="2"/>
+    <!-- Manteau rouge -->
+    <path d="M18 95 Q18 70 32 66 Q50 60 68 66 Q82 70 82 95Z" fill="#8a1a1a"/>
+    <path d="M36 66 Q50 62 64 66 L62 82 Q50 78 38 82Z" fill="#6a1010"/>
+    <!-- Fourrure col -->
+    <path d="M32 66 Q50 60 68 66 Q60 62 50 61 Q40 62 32 66Z" fill="#d8d0c0"/>
+    <!-- Cou -->
+    <rect x="43" y="54" width="14" height="10" rx="3" fill="url(#skin1)"/>
+    <!-- Tête -->
+    <ellipse cx="50" cy="41" rx="18" ry="20" fill="url(#skin1)"/>
+    <!-- Cheveux bruns courts -->
+    <path d="M32 37 Q33 18 50 16 Q67 18 68 37 Q65 24 50 22 Q35 24 32 37Z" fill="#3a2010"/>
+    <path d="M32 36 Q29 40 30 44 L33 42Z" fill="#3a2010"/>
+    <path d="M68 36 Q71 40 70 44 L67 42Z" fill="#3a2010"/>
+    <!-- Couronne royale -->
+    <rect x="30" y="20" width="40" height="10" rx="2" fill="#c8a020"/>
+    <polygon points="30,20 36,10 42,20" fill="#c8a020"/>
+    <polygon points="44,20 50,8 56,20" fill="#c8a020"/>
+    <polygon points="58,20 64,10 70,20" fill="#c8a020"/>
+    <circle cx="36" cy="12" r="3" fill="#c83020"/>
+    <circle cx="50" cy="9" r="3.5" fill="#4040c8"/>
+    <circle cx="64" cy="12" r="3" fill="#20c840"/>
+    <rect x="30" y="26" width="40" height="5" rx="1" fill="#e0b830" opacity="0.8"/>
+    <!-- Yeux -->
+    <ellipse cx="42" cy="41" rx="4" ry="4.5" fill="#fff"/>
+    <ellipse cx="58" cy="41" rx="4" ry="4.5" fill="#fff"/>
+    <circle cx="43" cy="42" r="2.5" fill="#2a1808"/>
+    <circle cx="59" cy="42" r="2.5" fill="#2a1808"/>
+    <circle cx="43.8" cy="41.2" r="1" fill="#fff"/>
+    <circle cx="59.8" cy="41.2" r="1" fill="#fff"/>
+    <!-- Sourcils épais -->
+    <path d="M38 37 Q42 35 46 37" stroke="#2a1008" stroke-width="2" fill="none" stroke-linecap="round"/>
+    <path d="M54 37 Q58 35 62 37" stroke="#2a1008" stroke-width="2" fill="none" stroke-linecap="round"/>
+    <!-- Nez fort -->
+    <path d="M47 45 Q50 50 53 45" stroke="#a07030" stroke-width="1.5" fill="none"/>
+    <!-- Barbe courte -->
+    <path d="M35 52 Q50 64 65 52 Q60 60 50 63 Q40 60 35 52Z" fill="#2a1808" opacity="0.9"/>
+    <!-- Bouche -->
+    <path d="M43 53 Q50 57 57 53" stroke="#7a4020" stroke-width="1.5" fill="none" stroke-linecap="round"/>
+  </svg>`},
+
+  // 2 — Chevalier casqué, armure argentée
+  {label:'Chevalier', svg:`<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <radialGradient id="bg2" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="#1a1a2a"/><stop offset="100%" stop-color="#0a0a14"/></radialGradient>
+      <linearGradient id="metal" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#c8c8d8"/><stop offset="50%" stop-color="#9090a8"/><stop offset="100%" stop-color="#6a6a80"/></linearGradient>
+    </defs>
+    <ellipse cx="50" cy="50" rx="50" ry="50" fill="url(#bg2)"/>
+    <ellipse cx="50" cy="50" rx="48" ry="48" fill="none" stroke="#3a3a5a" stroke-width="2"/>
+    <!-- Corps armure -->
+    <path d="M18 98 Q18 70 30 66 Q50 60 70 66 Q82 70 82 98Z" fill="url(#metal)"/>
+    <path d="M35 66 Q50 62 65 66 L63 82 Q50 78 37 82Z" fill="#7a7a90"/>
+    <!-- Détail plastron -->
+    <path d="M38 68 L50 72 L62 68 L62 82 L50 85 L38 82Z" fill="#8a8aa0" stroke="#aaa0b0" stroke-width="0.8"/>
+    <!-- Épaulettes -->
+    <ellipse cx="27" cy="67" rx="10" ry="7" fill="#9090a8" transform="rotate(-20,27,67)"/>
+    <ellipse cx="73" cy="67" rx="10" ry="7" fill="#9090a8" transform="rotate(20,73,67)"/>
+    <!-- Heaume -->
+    <path d="M30 42 Q30 18 50 16 Q70 18 70 42 Q68 52 50 55 Q32 52 30 42Z" fill="url(#metal)"/>
+    <!-- Visière -->
+    <path d="M34 44 Q50 48 66 44 L66 55 Q50 60 34 55Z" fill="#5a5a70"/>
+    <!-- Fente visière -->
+    <rect x="35" y="46" width="30" height="4" rx="2" fill="#2a2a3a"/>
+    <!-- Nasal -->
+    <rect x="48" y="38" width="4" height="16" rx="1" fill="#a0a0b8"/>
+    <!-- Panache rouge -->
+    <path d="M44 16 Q46 4 50 2 Q54 4 56 16" fill="#c83020" opacity="0.9"/>
+    <path d="M48 16 Q49 6 50 4 Q51 6 52 16" fill="#e04030"/>
+    <!-- Yeux dans visière -->
+    <ellipse cx="41" cy="48" rx="3" ry="2" fill="#1a1a2a"/>
+    <ellipse cx="59" cy="48" rx="3" ry="2" fill="#1a1a2a"/>
+    <circle cx="41" cy="48" r="1.5" fill="#4a6a9a" opacity="0.8"/>
+    <circle cx="59" cy="48" r="1.5" fill="#4a6a9a" opacity="0.8"/>
+    <!-- Reflets métal -->
+    <path d="M34 26 Q36 22 40 24" stroke="#e0e0f0" stroke-width="1" fill="none" opacity="0.6"/>
+    <path d="M38 68 Q50 65 62 68" stroke="#d0d0e0" stroke-width="1" fill="none" opacity="0.5"/>
+  </svg>`},
+
+  // 3 — Mage encapuchonné, cape violette
+  {label:'Mage', svg:`<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <radialGradient id="bg3" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="#1a0a2a"/><stop offset="100%" stop-color="#0a0514"/></radialGradient>
+      <radialGradient id="skin3" cx="50%" cy="40%" r="55%"><stop offset="0%" stop-color="#d4a060"/><stop offset="100%" stop-color="#b08040"/></radialGradient>
+    </defs>
+    <ellipse cx="50" cy="50" rx="50" ry="50" fill="url(#bg3)"/>
+    <ellipse cx="50" cy="50" rx="48" ry="48" fill="none" stroke="#4a1a7a" stroke-width="2"/>
+    <!-- Cape violette -->
+    <path d="M16 98 Q16 68 26 63 Q50 55 74 63 Q84 68 84 98Z" fill="#4a1a7a"/>
+    <!-- Capuche -->
+    <path d="M26 63 Q28 40 50 32 Q72 40 74 63 Q60 55 50 53 Q40 55 26 63Z" fill="#3a1060"/>
+    <!-- Intérieur capuche -->
+    <path d="M34 63 Q36 46 50 40 Q64 46 66 63 Q58 58 50 57 Q42 58 34 63Z" fill="#2a0848"/>
+    <!-- Cou/visage -->
+    <rect x="43" y="53" width="14" height="10" rx="3" fill="url(#skin3)"/>
+    <ellipse cx="50" cy="42" rx="14" ry="16" fill="url(#skin3)"/>
+    <!-- Barbe blanche longue -->
+    <path d="M37 54 Q50 72 63 54 Q58 65 50 70 Q42 65 37 54Z" fill="#d8d8d8"/>
+    <path d="M43 56 L44 70 M50 57 L50 72 M57 56 L56 70" stroke="#b8b8b8" stroke-width="0.8" fill="none"/>
+    <!-- Yeux brillants -->
+    <ellipse cx="43" cy="41" rx="3.5" ry="4" fill="#fff"/>
+    <ellipse cx="57" cy="41" rx="3.5" ry="4" fill="#fff"/>
+    <circle cx="44" cy="42" r="2.2" fill="#1a0a30"/>
+    <circle cx="58" cy="42" r="2.2" fill="#1a0a30"/>
+    <circle cx="44.5" cy="41.3" r="0.9" fill="#8a60f0"/>
+    <circle cx="58.5" cy="41.3" r="0.9" fill="#8a60f0"/>
+    <!-- Sourcils blancs -->
+    <path d="M39 37 Q43 35 47 37" stroke="#d0d0d0" stroke-width="1.8" fill="none" stroke-linecap="round"/>
+    <path d="M53 37 Q57 35 61 37" stroke="#d0d0d0" stroke-width="1.8" fill="none" stroke-linecap="round"/>
+    <!-- Nez -->
+    <path d="M48 45 Q50 49 52 45" stroke="#9a7040" stroke-width="1.2" fill="none"/>
+    <!-- Étoiles magiques -->
+    <circle cx="22" cy="30" r="1.5" fill="#c0a0ff" opacity="0.7"/>
+    <circle cx="78" cy="35" r="1" fill="#c0a0ff" opacity="0.6"/>
+    <circle cx="25" cy="72" r="1" fill="#c0a0ff" opacity="0.5"/>
+    <path d="M74 25 L75 22 L76 25 L79 26 L76 27 L75 30 L74 27 L71 26Z" fill="#c0a0ff" opacity="0.6"/>
+  </svg>`},
+
+  // 4 — Archer, peau foncée, capuche verte
+  {label:'Archer', svg:`<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <radialGradient id="bg4" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="#0a1a0a"/><stop offset="100%" stop-color="#050d05"/></radialGradient>
+      <radialGradient id="skin4" cx="50%" cy="40%" r="55%"><stop offset="0%" stop-color="#7a4a28"/><stop offset="100%" stop-color="#5a3010"/></radialGradient>
+    </defs>
+    <ellipse cx="50" cy="50" rx="50" ry="50" fill="url(#bg4)"/>
+    <ellipse cx="50" cy="50" rx="48" ry="48" fill="none" stroke="#1a4a1a" stroke-width="2"/>
+    <!-- Corps tunique verte -->
+    <path d="M18 98 Q18 70 30 66 Q50 60 70 66 Q82 70 82 98Z" fill="#2a5a1a"/>
+    <path d="M36 66 Q50 62 64 66 L62 80 Q50 76 38 80Z" fill="#1a4a0a"/>
+    <!-- Carquois sur l'épaule -->
+    <rect x="68" y="60" width="8" height="22" rx="3" fill="#6a3a10" transform="rotate(15,72,71)"/>
+    <path d="M68 62 L70 58 L72 56 L74 58 L72 62" fill="#c8a030"/>
+    <!-- Capuche verte -->
+    <path d="M28 62 Q30 38 50 32 Q70 38 72 62 Q60 56 50 54 Q40 56 28 62Z" fill="#1a4a1a"/>
+    <path d="M34 62 Q36 44 50 38 Q64 44 66 62 Q58 58 50 56 Q42 58 34 62Z" fill="#0e3010"/>
+    <!-- Cou -->
+    <rect x="43" y="52" width="14" height="10" rx="3" fill="url(#skin4)"/>
+    <!-- Tête -->
+    <ellipse cx="50" cy="41" rx="15" ry="17" fill="url(#skin4)"/>
+    <!-- Cheveux sous capuche -->
+    <path d="M35 55 Q34 60 36 62" stroke="#1a0a00" stroke-width="2" fill="none"/>
+    <path d="M65 55 Q66 60 64 62" stroke="#1a0a00" stroke-width="2" fill="none"/>
+    <!-- Cicatrice -->
+    <path d="M54 36 L57 42" stroke="#3a1808" stroke-width="1.5" stroke-linecap="round"/>
+    <!-- Yeux intenses -->
+    <ellipse cx="42" cy="41" rx="3.5" ry="4" fill="#fff"/>
+    <ellipse cx="58" cy="41" rx="3.5" ry="4" fill="#fff"/>
+    <circle cx="43" cy="42" r="2.2" fill="#1a0a00"/>
+    <circle cx="59" cy="42" r="2.2" fill="#1a0a00"/>
+    <circle cx="43.8" cy="41.2" r="0.8" fill="#fff"/>
+    <circle cx="59.8" cy="41.2" r="0.8" fill="#fff"/>
+    <!-- Sourcils -->
+    <path d="M38 37 Q42 35 46 38" stroke="#2a1000" stroke-width="2" fill="none" stroke-linecap="round"/>
+    <path d="M54 38 Q58 35 62 37" stroke="#2a1000" stroke-width="2" fill="none" stroke-linecap="round"/>
+    <!-- Nez -->
+    <path d="M48 45 Q50 49 52 45" stroke="#6a3010" stroke-width="1.2" fill="none"/>
+    <!-- Bouche déterminée -->
+    <path d="M44 53 Q50 55 56 53" stroke="#5a2810" stroke-width="1.8" fill="none" stroke-linecap="round"/>
+  </svg>`},
+
+  // 5 — Noble dame, cheveux blonds, robe azur
+  {label:'Noble', svg:`<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <radialGradient id="bg5" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="#0a1a2a"/><stop offset="100%" stop-color="#05080e"/></radialGradient>
+      <radialGradient id="skin5" cx="50%" cy="40%" r="55%"><stop offset="0%" stop-color="#f0d0a0"/><stop offset="100%" stop-color="#d0a870"/></radialGradient>
+    </defs>
+    <ellipse cx="50" cy="50" rx="50" ry="50" fill="url(#bg5)"/>
+    <ellipse cx="50" cy="50" rx="48" ry="48" fill="none" stroke="#1a4a7a" stroke-width="2"/>
+    <!-- Robe azur -->
+    <path d="M16 98 Q16 68 28 64 Q50 56 72 64 Q84 68 84 98Z" fill="#1a5a9a"/>
+    <path d="M34 64 Q50 58 66 64 L64 82 Q50 78 36 82Z" fill="#0a4a8a"/>
+    <!-- Col dentelle -->
+    <path d="M36 64 Q50 60 64 64 Q58 62 50 61 Q42 62 36 64Z" fill="#e0d8c0"/>
+    <!-- Bijou -->
+    <circle cx="50" cy="64" r="3" fill="#c8a020"/>
+    <path d="M47 64 Q50 62 53 64" stroke="#c8a020" stroke-width="0.8" fill="none"/>
+    <!-- Cou -->
+    <rect x="43" y="53" width="14" height="10" rx="3" fill="url(#skin5)"/>
+    <!-- Cheveux longs blonds -->
+    <ellipse cx="50" cy="58" rx="22" ry="24" fill="#c8a020"/>
+    <!-- Tête -->
+    <ellipse cx="50" cy="40" rx="17" ry="19" fill="url(#skin5)"/>
+    <!-- Cheveux dessus -->
+    <path d="M33 36 Q34 18 50 16 Q66 18 67 36 Q64 24 50 22 Q36 24 33 36Z" fill="#c8a020"/>
+    <!-- Bandeau avec gemme -->
+    <path d="M33 35 Q50 29 67 35 L67 39 Q50 33 33 39Z" fill="#1a5a9a"/>
+    <circle cx="50" cy="32" r="4" fill="#c8a020"/>
+    <circle cx="50" cy="32" r="2" fill="#4080c0"/>
+    <!-- Yeux bleus -->
+    <ellipse cx="42" cy="40" rx="4" ry="4.5" fill="#fff"/>
+    <ellipse cx="58" cy="40" rx="4" ry="4.5" fill="#fff"/>
+    <circle cx="43" cy="41" r="2.5" fill="#2a5a9a"/>
+    <circle cx="59" cy="41" r="2.5" fill="#2a5a9a"/>
+    <circle cx="43.8" cy="40.2" r="1" fill="#fff"/>
+    <circle cx="59.8" cy="40.2" r="1" fill="#fff"/>
+    <!-- Sourcils -->
+    <path d="M38 36 Q42 34 46 36" stroke="#a08030" stroke-width="1.5" fill="none" stroke-linecap="round"/>
+    <path d="M54 36 Q58 34 62 36" stroke="#a08030" stroke-width="1.5" fill="none" stroke-linecap="round"/>
+    <!-- Nez délicat -->
+    <path d="M48 44 Q50 48 52 44" stroke="#c09060" stroke-width="1" fill="none"/>
+    <!-- Sourire -->
+    <path d="M44 50 Q50 55 56 50" stroke="#c07060" stroke-width="1.8" fill="none" stroke-linecap="round"/>
+  </svg>`},
+
+  // 6 — Vieux sage barbu, manteau brun, cicatrice
+  {label:'Sage', svg:`<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <radialGradient id="bg6" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="#1a1205"/><stop offset="100%" stop-color="#0a0802"/></radialGradient>
+      <radialGradient id="skin6" cx="50%" cy="40%" r="55%"><stop offset="0%" stop-color="#d4a060"/><stop offset="100%" stop-color="#b08040"/></radialGradient>
+    </defs>
+    <ellipse cx="50" cy="50" rx="50" ry="50" fill="url(#bg6)"/>
+    <ellipse cx="50" cy="50" rx="48" ry="48" fill="none" stroke="#4a3010" stroke-width="2"/>
+    <!-- Manteau brun -->
+    <path d="M16 98 Q16 68 28 64 Q50 56 72 64 Q84 68 84 98Z" fill="#5a3a10"/>
+    <path d="M34 64 Q50 58 66 64 L64 82 Q50 78 36 82Z" fill="#3a2408"/>
+    <!-- Col fourrure -->
+    <path d="M30 64 Q50 58 70 64 Q60 60 50 59 Q40 60 30 64Z" fill="#c0b090" opacity="0.7"/>
+    <!-- Cou -->
+    <rect x="43" y="53" width="14" height="10" rx="3" fill="url(#skin6)"/>
+    <!-- Tête -->
+    <ellipse cx="50" cy="41" rx="17" ry="19" fill="url(#skin6)"/>
+    <!-- Cheveux gris longs -->
+    <path d="M33 36 Q34 18 50 16 Q66 18 67 36 Q64 24 50 22 Q36 24 33 36Z" fill="#a0a0a0"/>
+    <rect x="31" y="34" width="6" height="20" rx="3" fill="#a0a0a0"/>
+    <rect x="63" y="34" width="6" height="20" rx="3" fill="#a0a0a0"/>
+    <!-- Grande barbe blanche -->
+    <path d="M33 52 Q50 74 67 52 Q62 66 50 72 Q38 66 33 52Z" fill="#d0d0d0"/>
+    <path d="M40 55 L41 72 M50 56 L50 74 M60 55 L59 72" stroke="#b0b0b0" stroke-width="0.8" fill="none"/>
+    <!-- Rides -->
+    <path d="M33 34 Q35 32 37 34" stroke="#906030" stroke-width="0.8" fill="none"/>
+    <path d="M63 34 Q65 32 67 34" stroke="#906030" stroke-width="0.8" fill="none"/>
+    <path d="M44 46 Q50 48 56 46" stroke="#906030" stroke-width="0.6" fill="none" opacity="0.5"/>
+    <!-- Yeux sages -->
+    <ellipse cx="41" cy="40" rx="3.5" ry="4" fill="#fff"/>
+    <ellipse cx="59" cy="40" rx="3.5" ry="4" fill="#fff"/>
+    <circle cx="42" cy="41" r="2.2" fill="#3a2808"/>
+    <circle cx="60" cy="41" r="2.2" fill="#3a2808"/>
+    <circle cx="42.8" cy="40.2" r="0.8" fill="#fff"/>
+    <circle cx="60.8" cy="40.2" r="0.8" fill="#fff"/>
+    <!-- Sourcils blancs -->
+    <path d="M37 36 Q41 34 45 36" stroke="#c8c8c8" stroke-width="2" fill="none" stroke-linecap="round"/>
+    <path d="M55 36 Q59 34 63 36" stroke="#c8c8c8" stroke-width="2" fill="none" stroke-linecap="round"/>
+    <!-- Nez -->
+    <path d="M47 44 Q50 49 53 44" stroke="#9a7030" stroke-width="1.3" fill="none"/>
+  </svg>`},
+
+  // 7 — Guerrière peau foncée, tresses, armure dorée
+  {label:'Reine', svg:`<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <radialGradient id="bg7" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="#1a1000"/><stop offset="100%" stop-color="#0a0800"/></radialGradient>
+      <radialGradient id="skin7" cx="50%" cy="40%" r="55%"><stop offset="0%" stop-color="#8a5030"/><stop offset="100%" stop-color="#6a3818"/></radialGradient>
+    </defs>
+    <ellipse cx="50" cy="50" rx="50" ry="50" fill="url(#bg7)"/>
+    <ellipse cx="50" cy="50" rx="48" ry="48" fill="none" stroke="#7a6010" stroke-width="2"/>
+    <!-- Armure dorée -->
+    <path d="M18 98 Q18 70 30 66 Q50 60 70 66 Q82 70 82 98Z" fill="#9a7010"/>
+    <path d="M35 66 Q50 62 65 66 L63 82 Q50 78 37 82Z" fill="#7a5808"/>
+    <!-- Motifs armure -->
+    <path d="M38 68 L50 72 L62 68 L62 82 L50 86 L38 82Z" stroke="#c8a020" stroke-width="1" fill="none"/>
+    <circle cx="50" cy="74" r="4" fill="#c8a020" opacity="0.5"/>
+    <!-- Épaulettes -->
+    <ellipse cx="26" cy="67" rx="11" ry="7" fill="#b08018" transform="rotate(-20,26,67)"/>
+    <ellipse cx="74" cy="67" rx="11" ry="7" fill="#b08018" transform="rotate(20,74,67)"/>
+    <!-- Cou -->
+    <rect x="43" y="54" width="14" height="10" rx="3" fill="url(#skin7)"/>
+    <!-- Tête -->
+    <ellipse cx="50" cy="42" rx="17" ry="19" fill="url(#skin7)"/>
+    <!-- Tresses noires -->
+    <ellipse cx="50" cy="56" rx="20" ry="18" fill="#1a0e05"/>
+    <path d="M30 48 Q28 58 30 66" stroke="#1a0e05" stroke-width="8" fill="none" stroke-linecap="round"/>
+    <path d="M70 48 Q72 58 70 66" stroke="#1a0e05" stroke-width="8" fill="none" stroke-linecap="round"/>
+    <!-- Cheveux dessus -->
+    <path d="M33 38 Q34 20 50 18 Q66 20 67 38 Q64 26 50 24 Q36 26 33 38Z" fill="#1a0e05"/>
+    <!-- Bijou frontal -->
+    <circle cx="50" cy="24" r="4" fill="#c8a020"/>
+    <circle cx="50" cy="24" r="2" fill="#e04030"/>
+    <path d="M46 24 Q50 20 54 24" stroke="#c8a020" stroke-width="0.8" fill="none"/>
+    <!-- Yeux -->
+    <ellipse cx="42" cy="42" rx="4" ry="4.5" fill="#fff"/>
+    <ellipse cx="58" cy="42" rx="4" ry="4.5" fill="#fff"/>
+    <circle cx="43" cy="43" r="2.5" fill="#1a0800"/>
+    <circle cx="59" cy="43" r="2.5" fill="#1a0800"/>
+    <circle cx="43.8" cy="42.2" r="1" fill="#fff"/>
+    <circle cx="59.8" cy="42.2" r="1" fill="#fff"/>
+    <!-- Kohol yeux -->
+    <path d="M38 39 Q42 37 46 39" stroke="#1a0808" stroke-width="1" fill="none"/>
+    <path d="M54 39 Q58 37 62 39" stroke="#1a0808" stroke-width="1" fill="none"/>
+    <!-- Nez -->
+    <path d="M48 46 Q50 50 52 46" stroke="#7a4020" stroke-width="1.3" fill="none"/>
+    <!-- Bouche forte -->
+    <path d="M43 53 Q50 58 57 53" stroke="#c03020" stroke-width="2" fill="none" stroke-linecap="round"/>
+  </svg>`},
+
+  // 8 — Jeune troubadour, chapeau à plume, tunique bordeaux
+  {label:'Troubadour', svg:`<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <radialGradient id="bg8" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="#1a0a10"/><stop offset="100%" stop-color="#0d0508"/></radialGradient>
+      <radialGradient id="skin8" cx="50%" cy="40%" r="55%"><stop offset="0%" stop-color="#e8b880"/><stop offset="100%" stop-color="#c89060"/></radialGradient>
+    </defs>
+    <ellipse cx="50" cy="50" rx="50" ry="50" fill="url(#bg8)"/>
+    <ellipse cx="50" cy="50" rx="48" ry="48" fill="none" stroke="#6a1a3a" stroke-width="2"/>
+    <!-- Corps tunique bordeaux -->
+    <path d="M18 98 Q18 70 30 66 Q50 60 70 66 Q82 70 82 98Z" fill="#7a1a2a"/>
+    <path d="M36 66 Q50 62 64 66 L62 80 Q50 76 38 80Z" fill="#5a0a1a"/>
+    <!-- Col blanc -->
+    <path d="M36 66 Q50 62 64 66 Q58 63 50 62 Q42 63 36 66Z" fill="#e0d8c8"/>
+    <!-- Cou -->
+    <rect x="43" y="54" width="14" height="10" rx="3" fill="url(#skin8)"/>
+    <!-- Tête -->
+    <ellipse cx="50" cy="41" rx="17" ry="19" fill="url(#skin8)"/>
+    <!-- Chapeau bordeaux à plume -->
+    <ellipse cx="50" cy="24" rx="22" ry="6" fill="#7a1a2a"/>
+    <path d="M28 24 Q30 18 50 14 Q70 18 72 24Z" fill="#9a2a3a"/>
+    <!-- Plume bleue -->
+    <path d="M68 22 Q74 14 76 6 Q72 14 70 18 Q74 12 78 8 Q72 16 68 22Z" fill="#2a5a9a" opacity="0.9"/>
+    <path d="M68 22 Q72 16 74 10" stroke="#4a8acc" stroke-width="1.5" fill="none"/>
+    <!-- Cheveux bouclés bruns -->
+    <path d="M33 38 Q28 44 30 52" stroke="#5a3010" stroke-width="7" fill="none" stroke-linecap="round"/>
+    <path d="M67 38 Q72 44 70 52" stroke="#5a3010" stroke-width="7" fill="none" stroke-linecap="round"/>
+    <path d="M33 35 Q34 20 50 19 Q66 20 67 35" fill="#5a3010"/>
+    <!-- Yeux expressifs -->
+    <ellipse cx="42" cy="41" rx="4" ry="4.5" fill="#fff"/>
+    <ellipse cx="58" cy="41" rx="4" ry="4.5" fill="#fff"/>
+    <circle cx="43" cy="42" r="2.5" fill="#3a2010"/>
+    <circle cx="59" cy="42" r="2.5" fill="#3a2010"/>
+    <circle cx="43.8" cy="41.2" r="1.1" fill="#fff"/>
+    <circle cx="59.8" cy="41.2" r="1.1" fill="#fff"/>
+    <!-- Sourcils arqués -->
+    <path d="M38 37 Q42 34 46 37" stroke="#4a2808" stroke-width="1.5" fill="none" stroke-linecap="round"/>
+    <path d="M54 37 Q58 34 62 37" stroke="#4a2808" stroke-width="1.5" fill="none" stroke-linecap="round"/>
+    <!-- Nez -->
+    <path d="M48 45 Q50 49 52 45" stroke="#b08050" stroke-width="1.2" fill="none"/>
+    <!-- Sourire malicieux -->
+    <path d="M43 52 Q50 57 57 52 Q55 56 50 57 Q45 56 43 52Z" fill="#c07050" opacity="0.8"/>
+  </svg>`},
+
+  // 9 — Paladin en armure bleue/or, barbe noire
+  {label:'Paladin', svg:`<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <radialGradient id="bg9" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="#08101a"/><stop offset="100%" stop-color="#04080e"/></radialGradient>
+      <radialGradient id="skin9" cx="50%" cy="40%" r="55%"><stop offset="0%" stop-color="#d8a868"/><stop offset="100%" stop-color="#b88848"/></radialGradient>
+      <linearGradient id="armor9" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#2a5a9a"/><stop offset="100%" stop-color="#1a3a6a"/></linearGradient>
+    </defs>
+    <ellipse cx="50" cy="50" rx="50" ry="50" fill="url(#bg9)"/>
+    <ellipse cx="50" cy="50" rx="48" ry="48" fill="none" stroke="#2a4a8a" stroke-width="2"/>
+    <!-- Armure bleue -->
+    <path d="M18 98 Q18 70 30 66 Q50 60 70 66 Q82 70 82 98Z" fill="url(#armor9)"/>
+    <path d="M36 66 Q50 62 64 66 L62 82 Q50 78 38 82Z" fill="#1a3060"/>
+    <!-- Croix sur plastron -->
+    <rect x="47" y="66" width="6" height="20" fill="#c8a020" opacity="0.6"/>
+    <rect x="38" y="73" width="24" height="5" fill="#c8a020" opacity="0.6"/>
+    <!-- Épaulettes dorées -->
+    <ellipse cx="27" cy="67" rx="11" ry="7" fill="#c8a020" transform="rotate(-20,27,67)"/>
+    <ellipse cx="73" cy="67" rx="11" ry="7" fill="#c8a020" transform="rotate(20,73,67)"/>
+    <path d="M20 64 Q27 60 34 64" stroke="#e0c030" stroke-width="1.5" fill="none"/>
+    <path d="M66 64 Q73 60 80 64" stroke="#e0c030" stroke-width="1.5" fill="none"/>
+    <!-- Cou -->
+    <rect x="43" y="53" width="14" height="11" rx="3" fill="url(#skin9)"/>
+    <!-- Tête -->
+    <ellipse cx="50" cy="41" rx="18" ry="20" fill="url(#skin9)"/>
+    <!-- Cheveux noirs courts -->
+    <path d="M32 37 Q33 18 50 16 Q67 18 68 37 Q65 24 50 22 Q35 24 32 37Z" fill="#1a1010"/>
+    <rect x="31" y="33" width="5" height="8" rx="2" fill="#1a1010"/>
+    <rect x="64" y="33" width="5" height="8" rx="2" fill="#1a1010"/>
+    <!-- Barbe noire taillée -->
+    <path d="M34 52 Q50 66 66 52 Q60 62 50 66 Q40 62 34 52Z" fill="#1a1010"/>
+    <path d="M42 54 L43 66 M50 55 L50 68 M58 54 L57 66" stroke="#0a0808" stroke-width="0.8" fill="none"/>
+    <!-- Yeux bleus perçants -->
+    <ellipse cx="42" cy="40" rx="4" ry="4.5" fill="#fff"/>
+    <ellipse cx="58" cy="40" rx="4" ry="4.5" fill="#fff"/>
+    <circle cx="43" cy="41" r="2.5" fill="#1a408a"/>
+    <circle cx="59" cy="41" r="2.5" fill="#1a408a"/>
+    <circle cx="43.8" cy="40.2" r="1" fill="#fff"/>
+    <circle cx="59.8" cy="40.2" r="1" fill="#fff"/>
+    <!-- Sourcils -->
+    <path d="M38 36 Q42 34 46 36" stroke="#1a1010" stroke-width="2" fill="none" stroke-linecap="round"/>
+    <path d="M54 36 Q58 34 62 36" stroke="#1a1010" stroke-width="2" fill="none" stroke-linecap="round"/>
+    <!-- Nez -->
+    <path d="M47 44 Q50 49 53 44" stroke="#a07030" stroke-width="1.3" fill="none"/>
+  </svg>`}
+];
+
+// ── Crown overlay (SVG fragment à superposer)
+function withCrown(baseSvg) {
+  // Insert a beautiful realistic crown just above the head
+  const crown = `
+  <g transform="translate(18,10)">
+    <!-- Base de la couronne -->
+    <rect x="0" y="18" width="64" height="12" rx="2" fill="#c8a020"/>
+    <!-- Bande inférieure enrichie -->
+    <rect x="0" y="24" width="64" height="7" rx="1" fill="#e0c030"/>
+    <!-- Petits cabochons sur la bande -->
+    <circle cx="8" cy="27" r="2.5" fill="#c84030"/>
+    <circle cx="20" cy="27" r="2.5" fill="#4060c8"/>
+    <circle cx="32" cy="27" r="2.5" fill="#c84030"/>
+    <circle cx="44" cy="27" r="2.5" fill="#4060c8"/>
+    <circle cx="56" cy="27" r="2.5" fill="#c84030"/>
+    <!-- Pointes de la couronne -->
+    <polygon points="4,18 10,4 16,18" fill="#c8a020" stroke="#e0c030" stroke-width="0.8"/>
+    <polygon points="18,18 26,0 34,18" fill="#c8a020" stroke="#e0c030" stroke-width="0.8"/>
+    <polygon points="30,18 38,2 46,18" fill="#c8a020" stroke="#e0c030" stroke-width="0.8"/>
+    <polygon points="48,18 54,4 60,18" fill="#c8a020" stroke="#e0c030" stroke-width="0.8"/>
+    <!-- Gemmes sur les pointes -->
+    <circle cx="10" cy="6" r="4" fill="#c84030" stroke="#e0b020" stroke-width="1"/>
+    <circle cx="32" cy="3" r="5" fill="#4060c8" stroke="#e0b020" stroke-width="1"/>
+    <circle cx="54" cy="6" r="4" fill="#40a040" stroke="#e0b020" stroke-width="1"/>
+    <!-- Reflets gemmes -->
+    <circle cx="9" cy="5" r="1.5" fill="#fff" opacity="0.5"/>
+    <circle cx="31" cy="2" r="2" fill="#fff" opacity="0.4"/>
+    <circle cx="53" cy="5" r="1.5" fill="#fff" opacity="0.5"/>
+    <!-- Reflet métal couronne -->
+    <path d="M0 20 Q32 16 64 20" stroke="#f0d040" stroke-width="1" fill="none" opacity="0.6"/>
+  </g>`;
+  return baseSvg.replace('</svg>', crown + '</svg>');
+}
+
+// ═══════════════════════════════════════════════════
+// STATE
+// ═══════════════════════════════════════════════════
+const G = {
+  players:[], avatarMap:{}, wordMap:{}, wordList:[], wordIdx:0,
+  empires:{}, eliminated:{}, curIdx:0,
+  MASTER:'__master__',
+  scores:{},
+  timerInterval:null, timerLeft:20,
+  trInterval:null,
+  pendingAvatarIdx: null,
+};
+
+function getAvatarSvg(player, crowned=false) {
+  const idx = G.avatarMap[player];
+  if (idx === undefined) return '';
+  return crowned ? withCrown(AVATARS[idx].svg) : AVATARS[idx].svg;
+}
+
+// ═══════════════════════════════════════════════════
+// AUDIO
+// ═══════════════════════════════════════════════════
+const AC = (window.AudioContext||window.webkitAudioContext)?new(window.AudioContext||window.webkitAudioContext)():null;
+function beep(f,d,t='sine',v=0.3){if(!AC)return;try{const o=AC.createOscillator(),g=AC.createGain();o.connect(g);g.connect(AC.destination);o.type=t;o.frequency.value=f;g.gain.setValueAtTime(v,AC.currentTime);g.gain.exponentialRampToValueAtTime(0.001,AC.currentTime+d);o.start();o.stop(AC.currentTime+d);}catch(e){}}
+function soundTrue(){beep(523,.12);setTimeout(()=>beep(659,.12),120);setTimeout(()=>beep(784,.25),240);}
+function soundFalse(){beep(220,.15,'sawtooth',.25);setTimeout(()=>beep(185,.25,'sawtooth',.2),150);}
+function soundUrgent(){beep(660,.08,'square',.15);}
+function soundTimeUp(){beep(300,.15,'sawtooth',.3);setTimeout(()=>beep(200,.4,'sawtooth',.25),160);}
+
+// ═══════════════════════════════════════════════════
+// UTILS
+// ═══════════════════════════════════════════════════
+const $=id=>document.getElementById(id);
+function show(id){document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));$(id).classList.add('active');}
+function flash(c){const e=$('flash');e.style.background=c;e.style.opacity='.35';setTimeout(()=>{e.style.opacity='0';},300);}
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}}
+
+// ═══════════════════════════════════════════════════
+// SCORES
+// ═══════════════════════════════════════════════════
+function saveScores(){try{localStorage.setItem('empire_sc_v3',JSON.stringify(G.scores));}catch(e){}}
+function loadScores(){try{const s=localStorage.getItem('empire_sc_v3');if(s)G.scores=JSON.parse(s);}catch(e){}}
+function addWin(p){G.scores[p]=(G.scores[p]||0)+1;saveScores();}
+function clearScores(){G.scores={};saveScores();renderSetupScores();}
+
+function renderSetupScores(){
+  const relevant=G.players.filter(p=>G.scores[p]>0);
+  if(!relevant.length){$('scores-section').style.display='none';return;}
+  $('scores-section').style.display='block';
+  const sorted=[...G.players].sort((a,b)=>(G.scores[b]||0)-(G.scores[a]||0));
+  $('scores-list').innerHTML=sorted.map((p,i)=>`
+    <div class="score-row${i===0?' top':''}">
+      <div class="av-xs">${getAvatarSvg(p,false)}</div>
+      <span class="score-name">${i===0?'👑 ':''}${p}</span>
+      <span class="score-pts">${G.scores[p]||0} vic.</span>
+    </div>`).join('');
+}
+
+function renderGameoverScores(){
+  const sorted=[...G.players].sort((a,b)=>(G.scores[b]||0)-(G.scores[a]||0));
+  $('gameover-scores').innerHTML=sorted.map((p,i)=>`
+    <div class="score-row${i===0&&(G.scores[p]||0)>0?' top':''}">
+      <div class="av-xs">${getAvatarSvg(p,i===0&&(G.scores[p]||0)>0)}</div>
+      <span class="score-name">${i===0&&(G.scores[p]||0)>0?'👑 ':''}${p}</span>
+      <span class="score-pts">${G.scores[p]||0} vic.</span>
+    </div>`).join('');
+}
+
+// ═══════════════════════════════════════════════════
+// SETUP
+// ═══════════════════════════════════════════════════
+function addPlayer(){
+  const inp=$('player-input'),name=inp.value.trim();
+  if(!name||G.players.includes(name)){inp.value='';return;}
+  G.players.push(name);
+  if(!G.scores[name])G.scores[name]=0;
+  inp.value='';
+  renderPlayers();
+}
+$('player-input').addEventListener('keydown',e=>e.key==='Enter'&&addPlayer());
+
+function removePlayer(name){
+  G.players=G.players.filter(p=>p!==name);
+  delete G.avatarMap[name];
+  renderPlayers();
+}
+
+function renderPlayers(){
+  $('player-list').innerHTML='';
+  G.players.forEach(p=>{
+    const div=document.createElement('div');
+    div.className='player-item';
+    const hasAv=G.avatarMap[p]!==undefined;
+    div.innerHTML=`
+      <div class="av-sm">${hasAv?getAvatarSvg(p):'<svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="20" fill="#2a1e0e"/><text x="20" y="26" text-anchor="middle" font-size="18" fill="#9a8060">?</text></svg>'}</div>
+      <span class="name">${p}</span>
+      <button class="del-btn" onclick="removePlayer('${p}')">✕</button>`;
+    $('player-list').appendChild(div);
+  });
+  $('count-badge').textContent=G.players.length;
+  $('start-btn').disabled=G.players.length<3;
+  $('replay-btn').style.display=G.players.length>=3?'block':'none';
+  renderSetupScores();
+}
+
+// ═══════════════════════════════════════════════════
+// MASTER WORD BANK
+// ═══════════════════════════════════════════════════
+const MW=["Abricot","Accordéon","Acrobate","Aéroport","Aiguille","Alouette","Alpaga","Ambassade","Ampoule","Ananas","Ancre","Aqueduc","Araignée","Archipel","Ardoise","Armoire","Artichaut","Ascenseur","Astronaute","Atelier","Aubépine","Aubergine","Avalanche","Baguette","Balançoire","Baleine","Bambou","Banquise","Barrique","Basalte","Beffroi","Bélier","Berceau","Biche","Boomerang","Bouleau","Boussole","Brindille","Brouette","Bruyère","Buisson","Cactus","Caillou","Calèche","Caméléon","Caravane","Cascade","Caverne","Cerisier","Chaloupe","Chameau","Chandelier","Chariot","Château","Chaudron","Cheminée","Chevreuil","Cigogne","Citadelle","Clavecin","Clocher","Cobaye","Coccinelle","Colimaçon","Colombe","Comète","Compas","Confiture","Coquelicot","Corail","Corbeau","Corniche","Couleuvre","Couronne","Crabe","Crocodile","Cuillère","Cyprès","Dauphin","Dentelle","Désert","Diadème","Dindon","Dolmen","Dragon","Drapeau","Écaille","Éclair","Écluse","Écureuil","Embuscade","Épervier","Escargot","Espadon","Étendard","Éventail","Falaise","Fanfare","Fantôme","Faucon","Figuier","Flamant","Flèche","Flûte","Fossé","Fougère","Fourmilière","Frelon","Frégate","Frontière","Fuseau","Galère","Gazelle","Girouette","Givre","Glacier","Glaive","Goéland","Gorille","Grappin","Grillon","Grimoire","Grotte","Guépard","Guirlande","Hamac","Hameçon","Hérisson","Hibou","Hippocampe","Hirondelle","Horloge","Iceberg","Igloo","Jonquille","Kangourou","Kayak","Labyrinthe","Lagune","Lampion","Lapin","Lézard","Lierre","Locomotive","Loutre","Luciole","Lutin","Macaron","Magnolia","Marsouin","Méduse","Menhir","Météore","Mimosa","Minotaure","Mollusque","Mouette","Moulin","Myrtille","Nautile","Nénuphar","Nomade","Nougat","Olivier","Oranger","Otarie","Ourson","Palmier","Pamplemousse","Parachute","Pélican","Pétoncle","Phoque","Pigeon","Pirogue","Pivoine","Platane","Poirier","Pommier","Poulain","Prairie","Prunier","Rainette","Rapace","Raquette","Récif","Renard","Rhinocéros","Roseau","Salamandre","Sanglier","Satellite","Sauterelle","Sceptre","Scorpion","Séquoia","Sirène","Sorbier","Squelette","Stalactite","Tabouret","Tambourin","Tatou","Tilleul","Toboggan","Tonnerre","Tortue","Totem","Tournesol","Trident","Tulipe","Tunnel","Valise","Vautour","Vipère","Vitrail","Volcan","Zéphyr"];
+function pickMW(used){const l=used.map(w=>w.toLowerCase());const p=MW.filter(w=>!l.includes(w.toLowerCase()));return p[Math.floor(Math.random()*p.length)];}
+
+// ═══════════════════════════════════════════════════
+// TRANSITION
+// ═══════════════════════════════════════════════════
+let trCb=null,trBarIv=null;
+function showTransition(player,cb){
+  trCb=cb;
+  $('tr-name').textContent=player;
+  const w=$('tr-avatar-wrap');
+  w.innerHTML=getAvatarSvg(player);
+  $('tr-bar').style.width='100%';
+  const start=Date.now(),dur=4000;
+  if(trBarIv)clearInterval(trBarIv);
+  trBarIv=setInterval(()=>{const p=Math.max(0,100-((Date.now()-start)/dur)*100);$('tr-bar').style.width=p+'%';if(p<=0)clearInterval(trBarIv);},50);
+  show('s-transition');
+}
+function endTransition(){if(trBarIv)clearInterval(trBarIv);if(trCb)trCb();}
+
+// ═══════════════════════════════════════════════════
+// WORD COLLECTION
+// ═══════════════════════════════════════════════════
+function startWordCollection(){G.wordIdx=0;G.wordMap={};nextPlayerTransition();}
+
+function nextPlayerTransition(){
+  if(G.wordIdx>=G.players.length){
+    G.wordMap[G.MASTER]=pickMW(G.players.map(p=>G.wordMap[p]));
+    buildAnnouncement();return;
+  }
+  const p=G.players[G.wordIdx];
+  // Assign random avatar if not already chosen this round
+  if(G.avatarMap[p]===undefined){
+    const used=Object.values(G.avatarMap);
+    const pool=AVATARS.map((_,i)=>i).filter(i=>!used.includes(i));
+    G.avatarMap[p]=pool.length?pool[Math.floor(Math.random()*pool.length)]:Math.floor(Math.random()*AVATARS.length);
+  }
+  showTransition(p,()=>showWordScreen(p));
+}
+
+function showWordScreen(p){
+  $('pass-bar').innerHTML=`✋ C'est ton tour, <strong>${p}</strong>`;
+  $('word-player-name').textContent=p;
+  $('word-progress').textContent=`${G.wordIdx+1} / ${G.players.length}`;
+  // Avatar picker
+  buildAvatarPicker(p);
+  $('avatar-picker-section').style.display='block';
+  $('word-section').style.display='none';
+  // Reset word area
+  $('word-display').textContent='—';
+  $('word-display').classList.add('blurred');
+  $('reveal-overlay').style.display='flex';
+  $('word-input-area').style.display='none';
+  show('s-words');
+}
+
+function buildAvatarPicker(player){
+  const grid=$('avatar-grid');
+  grid.innerHTML='';
+  const usedByOthers=Object.entries(G.avatarMap).filter(([p])=>p!==player).map(([,i])=>i);
+  AVATARS.forEach((av,i)=>{
+    const div=document.createElement('div');
+    div.className='avatar-pick'+(G.avatarMap[player]===i?' selected':'');
+    if(usedByOthers.includes(i)){div.style.opacity='0.35';div.style.cursor='not-allowed';}
+    else{div.onclick=()=>selectAvatar(i,player);}
+    div.innerHTML=av.svg;
+    div.title=av.label;
+    grid.appendChild(div);
+  });
+  G.pendingAvatarIdx=G.avatarMap[player];
+  $('confirm-avatar-btn').disabled=G.pendingAvatarIdx===undefined;
+}
+
+function selectAvatar(idx,player){
+  G.pendingAvatarIdx=idx;
+  G.avatarMap[player]=idx;
+  document.querySelectorAll('.avatar-pick').forEach((d,i)=>{
+    d.classList.toggle('selected',i===idx);
+  });
+  $('confirm-avatar-btn').disabled=false;
+}
+
+function confirmAvatar(){
+  if(G.pendingAvatarIdx===undefined)return;
+  const p=G.players[G.wordIdx];
+  G.avatarMap[p]=G.pendingAvatarIdx;
+  // Show avatar preview + word section
+  $('avatar-picker-section').style.display='none';
+  $('chosen-avatar-preview').innerHTML=getAvatarSvg(p);
+  $('word-section').style.display='block';
+  $('word-input-area').innerHTML=`
+    <input type="text" id="word-input" placeholder="Ton mot secret…" maxlength="30" autocomplete="off" class="mb2"/>
+    <button class="primary" onclick="validateWord()">Graver dans le parchemin ✓</button>
+    <span class="correct-link" id="correct-link" style="display:none" onclick="correctWord()">✏️ Corriger mon mot</span>`;
+  $('word-input-area').style.display='none';
+  const wi=document.getElementById('word-input');
+  if(wi)wi.addEventListener('keydown',e=>e.key==='Enter'&&validateWord());
+  renderPlayers(); // update avatar in setup list
+}
+
+function revealInput(){
+  $('reveal-overlay').style.display='none';
+  $('word-input-area').style.display='block';
+  const wi=document.getElementById('word-input');
+  if(wi){wi.value='';wi.focus();}
+}
+
+function validateWord(){
+  const wi=document.getElementById('word-input');if(!wi)return;
+  const val=wi.value.trim();if(!val)return;
+  G.wordMap[G.players[G.wordIdx]]=val;
+  $('word-display').textContent=val;
+  $('word-display').classList.remove('blurred');
+  $('reveal-overlay').style.display='none';
+  $('word-input-area').innerHTML=`
+    <button class="primary" onclick="goNextPlayer()">Continuer →</button>
+    <span class="correct-link" onclick="correctWord()">✏️ Corriger mon mot</span>`;
+  $('word-input-area').style.display='block';
+}
+
+function correctWord(){
+  $('word-display').textContent='—';$('word-display').classList.add('blurred');
+  $('word-input-area').innerHTML=`
+    <input type="text" id="word-input" placeholder="Ton mot secret…" maxlength="30" autocomplete="off" class="mb2"/>
+    <button class="primary" onclick="validateWord()">Graver dans le parchemin ✓</button>`;
+  $('word-input-area').style.display='block';$('reveal-overlay').style.display='none';
+  const wi=document.getElementById('word-input');
+  if(wi){wi.addEventListener('keydown',e=>e.key==='Enter'&&validateWord());wi.focus();}
+}
+
+function goNextPlayer(){G.wordIdx++;nextPlayerTransition();}
+
+// ═══════════════════════════════════════════════════
+// ANNOUNCEMENT
+// ═══════════════════════════════════════════════════
+function buildAnnouncement(){
+  G.wordList=[...G.players,G.MASTER].map(p=>({player:p,word:G.wordMap[p]}));
+  const idx=Array.from({length:G.wordList.length},(_,i)=>i);
+  shuffle(idx);let a=0;
+  while(a<15&&idx.every((v,i)=>v===i)){shuffle(idx);a++;}
+  G.wordList=idx.map(i=>G.wordList[i]);
+  $('announce-fwd').innerHTML=G.wordList.map(w=>`<span class="announce-word">${w.word}</span>`).join('');
+  $('announce-bwd').innerHTML=[...G.wordList].reverse().map(w=>`<span class="announce-word">${w.word}</span>`).join('');
+  show('s-announce');
+}
+
+// ═══════════════════════════════════════════════════
+// GAME
+// ═══════════════════════════════════════════════════
+function startGame(){
+  G.empires={};G.eliminated={};
+  G.players.forEach(p=>G.empires[p]=[p]);
+  G.curIdx=Math.floor(Math.random()*G.players.length);
+  show('s-game');renderGame();
+}
+
+function active(){return G.players.filter(p=>!G.eliminated[p]&&G.empires[p]);}
+
+// Timer 20s
+const TTOT=20,CIRC=2*Math.PI*26; // r=26 → 163.4
+function startTimer(){
+  stopTimer();G.timerLeft=TTOT;updateTimerUI(TTOT);
+  G.timerInterval=setInterval(()=>{
+    G.timerLeft--;updateTimerUI(G.timerLeft);
+    if(G.timerLeft<=5&&G.timerLeft>0)soundUrgent();
+    if(G.timerLeft<=0){
+      stopTimer();soundTimeUp();flash('rgba(192,64,64,.5)');
+      $('timer-num').classList.add('timer-warn');
+      const res=$('proposal-result');
+      res.className='result-box mt2 result-false do-shake';res.style.display='block';
+      res.textContent='⏰ Le sablier est vide ! La main passe au joueur désigné.';
+      $('submit-btn').disabled=true;
+      const t=$('player-select').value;
+      setTimeout(()=>applyFaux(t),2200);
+    }
+  },1000);
+}
+function stopTimer(){if(G.timerInterval){clearInterval(G.timerInterval);G.timerInterval=null;}}
+function updateTimerUI(left){
+  const pct=left/TTOT,offset=CIRC*(1-pct);
+  const c=$('timer-circle');if(!c)return;
+  c.style.strokeDashoffset=offset;
+  c.style.stroke=left<=7?'var(--danger)':left<=14?'var(--gold)':'var(--accent2)';
+  $('timer-num').textContent=left;
+  $('timer-num').className='timer-num'+(left<=7?' timer-warn':'');
+}
+
+function renderGame(){
+  const act=active();
+  if(act.length<=1){stopTimer();endGame();return;}
+  G.curIdx=G.curIdx%act.length;
+  const cur=act[G.curIdx];
+  $('current-player-name').textContent=cur;
+  const isEmp=G.empires[cur]&&G.empires[cur].length>1;
+  $('cur-avatar-wrap').innerHTML=getAvatarSvg(cur,isEmp);
+
+  const usedWords=Object.keys(G.eliminated).map(p=>G.wordMap[p]);
+  const avail=G.wordList.filter(w=>!usedWords.includes(w.word)&&w.player!==G.MASTER);
+  const as=[...avail];shuffle(as);
+  $('word-select').innerHTML=as.map(w=>`<option value="${w.word}">${w.word}</option>`).join('');
+  const targets=act.filter(p=>p!==cur);const ts=[...targets];shuffle(ts);
+  $('player-select').innerHTML=ts.map(p=>`<option value="${p}">${p}</option>`).join('');
+  $('proposal-result').style.display='none';
+  $('submit-btn').disabled=false;
+  renderEmpires();startTimer();
+}
+
+function renderEmpires(){
+  const div=$('empires-view');div.innerHTML='';
+  Object.keys(G.empires).forEach(emp=>{
+    if(G.eliminated[emp])return;
+    const b=document.createElement('div');b.className='empire-block slide-up';
+    // Emperor
+    const er=document.createElement('div');er.className='row mb1';
+    const ea=document.createElement('div');ea.className='av-sm';ea.innerHTML=getAvatarSvg(emp,true);
+    const et=document.createElement('span');et.className='tag tag-gold';et.textContent='Empereur';
+    const en=document.createElement('strong');en.style.cssText='font-size:14px;font-family:var(--font-title)';en.textContent=emp;
+    er.append(ea,et,en);b.appendChild(er);
+    // Subjects
+    const subjects=G.empires[emp].filter(m=>m!==emp);
+    if(subjects.length){
+      const ml=document.createElement('div');ml.style.cssText='display:flex;flex-wrap:wrap;gap:4px;margin-top:6px';
+      subjects.forEach(m=>{
+        const ch=document.createElement('div');ch.className='member-chip';
+        ch.innerHTML=`<div class="av-xs">${getAvatarSvg(m)}</div><span>${m}</span>`;
+        ml.appendChild(ch);
+      });
+      b.appendChild(ml);
+    }
+    div.appendChild(b);
+  });
+  if(!div.children.length)div.innerHTML='<p style="font-style:italic">Aucun empire formé.</p>';
+}
+
+function makeProposal(){
+  stopTimer();
+  const word=$('word-select').value,target=$('player-select').value;
+  const act=active(),cur=act[G.curIdx%act.length];
+  const correct=G.wordMap[target]===word;
+  const res=$('proposal-result');
+  if(correct){res.className='result-box mt2 result-true pop-in';res.style.display='block';res.textContent=`✅ VRAI ! « ${word} » appartient bien à ${target}.`;soundTrue();flash('rgba(74,158,92,.4)');}
+  else{res.className='result-box mt2 result-false do-shake';res.style.display='block';res.textContent=`❌ FAUX ! La main passe à ${target}.`;soundFalse();flash('rgba(192,64,64,.4)');}
+  $('submit-btn').disabled=true;
+  setTimeout(()=>{$('submit-btn').disabled=false;correct?applyVrai(cur,target):applyFaux(target);},2200);
+}
+
+function applyVrai(proposer,target){
+  if(!G.empires[proposer])G.empires[proposer]=[proposer];
+  if(G.empires[target]){G.empires[proposer].push(...G.empires[target]);delete G.empires[target];}
+  else{Object.keys(G.empires).forEach(e=>{G.empires[e]=G.empires[e].filter(m=>m!==target);});G.empires[proposer].push(target);}
+  G.eliminated[target]=true;
+  const act=active();G.curIdx=act.indexOf(proposer);if(G.curIdx<0)G.curIdx=0;renderGame();
+}
+
+function applyFaux(target){
+  const act=active(),idx=act.indexOf(target);
+  G.curIdx=idx>=0?idx:(G.curIdx+1)%act.length;renderGame();
+}
+
+function endGame(){
+  const act=active();
+  if(act.length===1){
+    const w=act[0];addWin(w);
+    $('gameover-title').textContent='🎉 Victoire !';
+    $('gameover-avatar').innerHTML=getAvatarSvg(w,true);
+    $('winner-announce').innerHTML=`<p style="font-family:var(--font-title);font-size:18px;color:var(--gold);margin-top:8px">${w} règne en maître sur l'Empire !</p>`;
+  }else{
+    $('gameover-title').textContent='Fin de partie !';
+    $('gameover-avatar').innerHTML='';
+    $('winner-announce').innerHTML=`<p style="font-style:italic">Aucun vainqueur cette fois.</p>`;
+  }
+  $('final-recap').innerHTML=[...G.players].map(p=>
+    `<div class="recap-row">
+      <div class="row" style="gap:8px"><div class="av-xs">${getAvatarSvg(p)}</div><span>${p}</span></div>
+      <span class="tag tag-accent">${G.wordMap[p]}</span>
+    </div>`).join('')+
+    `<div class="recap-row"><span style="color:var(--muted);font-style:italic">👑 Mot du Maître du Jeu</span><span class="tag tag-gold">${G.wordMap[G.MASTER]}</span></div>`;
+  renderGameoverScores();show('s-gameover');
+}
+
+function replayGame(){
+  G.wordIdx=0;G.wordMap={};G.empires={};G.eliminated={};
+  // Reset avatarMap so players can re-choose
+  G.avatarMap={};
+  startWordCollection();
+}
+
+function resetAll(){
+  stopTimer();
+  G.players=[];G.wordMap={};G.wordList=[];G.wordIdx=0;
+  G.empires={};G.eliminated={};G.curIdx=0;G.avatarMap={};
+  $('player-list').innerHTML='';$('count-badge').textContent='0';
+  $('start-btn').disabled=true;$('replay-btn').style.display='none';
+  $('scores-section').style.display='none';show('s-setup');
+}
+
+loadScores();
+</script>
+<script>if("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js");</script>
+</body>
+</html>
